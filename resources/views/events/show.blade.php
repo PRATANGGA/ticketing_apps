@@ -6,24 +6,14 @@
                 <div class="flex flex-col lg:flex-row gap-8">
                     <!-- Event Image -->
                     <div class="lg:w-1/2">
-                        @php
-                            // Safe image URL handling
-                            if ($event->gambar && filter_var($event->gambar, FILTER_VALIDATE_URL)) {
-                                $imageUrl = $event->gambar;
-                            } else {
-                                $imageName = (!empty($event->gambar) && file_exists(public_path('storage/' . $event->gambar))) ? $event->gambar : 'konser.jpg';
-                                $imageUrl = asset('storage/' . $imageName);
-                            }
-                        @endphp
-
-                        <img src="{{ $imageUrl }}"
-                             alt="{{ $event->judul ?? $event->nama }}"
+                        <img src="{{ $event->image_url }}"
+                             alt="{{ $event->judul }}"
                              class="w-full h-96 object-cover rounded-lg shadow-md">
                     </div>
 
                     <!-- Event Details -->
                     <div class="lg:w-1/2">
-                        <h1 class="text-4xl font-bold mb-4">{{ $event->judul ?? $event->nama }}</h1>
+                        <h1 class="text-4xl font-bold mb-4">{{ $event->judul }}</h1>
 
                         @if ($event->kategori)
                             <div class="badge badge-primary badge-lg mb-4">
@@ -39,8 +29,6 @@
                                 <span>
                                     @if ($event->tanggal_waktu)
                                         {{ \Carbon\Carbon::parse($event->tanggal_waktu)->locale('id')->translatedFormat('d F Y, H:i') }}
-                                    @elseif ($event->tanggal)
-                                        {{ \Carbon\Carbon::parse($event->tanggal)->locale('id')->translatedFormat('d F Y, H:i') }}
                                     @else
                                         Tanggal tidak tersedia
                                     @endif
@@ -53,6 +41,21 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                 </svg>
                                 <span>{{ $event->lokasi ?? 'Lokasi tidak tersedia' }}</span>
+                            </div>
+
+                            <!-- Status Badge -->
+                            <div class="flex items-center gap-3">
+                                <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                @php $status = $event->status; @endphp
+                                @if($status === 'Upcoming')
+                                    <span class="badge badge-info">Upcoming</span>
+                                @elseif($status === 'Ongoing')
+                                    <span class="badge badge-warning">Ongoing</span>
+                                @else
+                                    <span class="badge badge-neutral">Completed</span>
+                                @endif
                             </div>
                         </div>
 
@@ -70,7 +73,7 @@
 
         <!-- Ticket Options -->
         @if ($event->tikets && $event->tikets->count() > 0)
-            <div class="card bg-base-100 shadow-xl">
+            <div class="card bg-base-100 shadow-xl mb-8">
                 <div class="card-body">
                     <h2 class="card-title text-2xl mb-6">Pilih Tiket</h2>
 
@@ -79,10 +82,6 @@
                             <div class="card bg-base-200 hover:bg-base-300 transition-colors duration-200">
                                 <div class="card-body">
                                     <h3 class="card-title text-lg">Tiket {{ ucfirst($tiket->tipe) }}</h3>
-
-                                    @if ($tiket->deskripsi)
-                                        <p class="text-sm text-gray-600 mb-4">{{ $tiket->deskripsi }}</p>
-                                    @endif
 
                                     <div class="flex justify-between items-center mb-4">
                                         <span class="text-2xl font-bold text-primary">
@@ -111,10 +110,28 @@
                 </div>
             </div>
         @else
-            <div class="card bg-base-100 shadow-xl">
+            <div class="card bg-base-100 shadow-xl mb-8">
                 <div class="card-body text-center">
                     <h3 class="text-xl font-semibold mb-2">Tiket Tidak Tersedia</h3>
                     <p class="text-gray-600">Belum ada tiket yang tersedia untuk event ini.</p>
+                </div>
+            </div>
+        @endif
+
+        <!-- Related Events Section -->
+        @if(isset($relatedEvents) && $relatedEvents->count() > 0)
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold mb-6">Event Terkait</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    @foreach($relatedEvents as $relatedEvent)
+                        <x-event-card
+                            :title="$relatedEvent->judul"
+                            :date="$relatedEvent->tanggal_waktu"
+                            :location="$relatedEvent->lokasi"
+                            :price="$relatedEvent->tikets_min_harga"
+                            :image="$relatedEvent->gambar"
+                            :href="route('events.show', $relatedEvent)" />
+                    @endforeach
                 </div>
             </div>
         @endif

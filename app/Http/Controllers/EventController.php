@@ -2,21 +2,231 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\EventFormRequest;
 use App\Models\Event;
+use App\Models\Kategori;
+use App\Models\Tiket;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class EventController extends Controller
 {
     /**
-     * Display the specified event.
+     * Display a listing of events for admin management.
+     */
+    public function index(Request $request)
+    {
+        $query = Event::with(['kategori', 'tikets']);
+
+        // Filter by kategori_id
+        if ($request->filled('kategori_id')) {
+            $query->where('kategori_id', $request->get('kategori_id'));
+        }
+
+        // Search by judul or lokasi
+        if ($request->filled('search')) {
+            $search = $request->get('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('judul', 'like', "%{$search}%")
+                  ->orWhere('lokasi', 'like', "%{$search}%");
+            });
+        }
+
+        // Sort by tanggal_waktu
+        $sort = $request->get('sort', 'asc');
+        $query->orderBy('tanggal_waktu', $sort);
+
+        // Paginate
+        $events = $query->paginate(10);
+
+        // Get all categories for filter dropdown
+        $kategoris = Kategori::all();
+
+        return view('pages.admin.events.index', compact('events', 'kategoris'));
+    }
+
+    /**
+     * Show the form for creating a new event.
+     */
+    public function create()
+    {
+        $kategoris = Kategori::all();
+
+        return view('pages.admin.events.create', compact('kategoris'));
+    }
+
+    /**
+     * Store a newly created event in storage.
+     */
+    public function store(EventFormRequest $request)
+    {
+        // Handle image upload
+        $gambar = 'konser.jpg';
+        if ($request->hasFile('gambar')) {
+            $gambar = $request->file('gambar')->store('events', 'public');
+        }
+
+        // Create event
+        $event = Event::create([
+            'user_id'       => auth()->id(),
+            'kategori_id'   => $request->kategori_id,
+            'judul'         => $request->judul,
+            'deskripsi'     => $request->deskripsi,
+            'lokasi'        => $request->lokasi,
+            'gambar'        => $gambar,
+            'tanggal_waktu' => $request->tanggal_waktu,
+        ]);
+
+        // Create tickets
+        foreach ($request->tikets as $tiketData) {
+            $event->tikets()->create([
+                'tipe'  => $tiketData['tipe'],
+                'harga' => $tiketData['harga'],
+                'stok'  => $tiketData['stok'],
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.events.index')
+            ->with('success', 'Event berhasil ditambahkan!');
+    }
+
+    /**
+     * Show the form for editing the specified event.
+     */
+    public function edit(Event $event)
+    {
+        $kategoris = Kategori::all();
+        $event->load('tikets');
+        $hasSales = $event->hasSales();
+
+        return view('pages.admin.events.edit', compact('event', 'kategoris', 'hasSales'));
+    }
+
+    /**
+     * Update the specified event in storage.
+     */
+    public function update(EventFormRequest $request, Event $event)
+    {
+        $hasSales = $event->hasSales();
+
+        // If event has sales and tanggal_waktu changed, return error
+        if ($hasSales && $request->tanggal_waktu != $event->tanggal_waktu->format('Y-m-d\TH:i')) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Tanggal dan waktu tidak dapat diubah karena event sudah memiliki penjualan.');
+        }
+
+        // Handle image update
+        $gambar = $event->gambar;
+        if ($request->hasFile('gambar')) {
+            // Delete old image if it's not the default
+            if ($event->gambar && $event->gambar !== 'konser.jpg' && Storage::disk('public')->exists($event->gambar)) {
+                Storage::disk('public')->delete($event->gambar);
+            }
+            $gambar = $request->file('gambar')->store('events', 'public');
+        }
+
+        // Update event
+        $event->update([
+            'kategori_id'   => $request->kategori_id,
+            'judul'         => $request->judul,
+            'deskripsi'     => $request->deskripsi,
+            'lokasi'        => $request->lokasi,
+            'gambar'        => $gambar,
+            'tanggal_waktu' => $hasSales ? $event->tanggal_waktu : $request->tanggal_waktu,
+        ]);
+
+        // Handle tickets
+        $existingTicketIds = $event->tikets()->pluck('id')->toArray();
+        $submittedTicketIds = [];
+
+        foreach ($request->tikets as $tiketData) {
+            if (!empty($tiketData['id'])) {
+                // Update existing ticket
+                $tiket = Tiket::find($tiketData['id']);
+                if ($tiket && $tiket->event_id === $event->id) {
+                    $tiket->update([
+                        'tipe'  => $tiketData['tipe'],
+                        'harga' => $tiketData['harga'],
+                        'stok'  => $tiketData['stok'],
+                    ]);
+                    $submittedTicketIds[] = $tiket->id;
+                }
+            } else {
+                // Create new ticket
+                $newTiket = $event->tikets()->create([
+                    'tipe'  => $tiketData['tipe'],
+                    'harga' => $tiketData['harga'],
+                    'stok'  => $tiketData['stok'],
+                ]);
+                $submittedTicketIds[] = $newTiket->id;
+            }
+        }
+
+        // Delete removed tickets (only if they haven't been sold)
+        $ticketsToDelete = array_diff($existingTicketIds, $submittedTicketIds);
+        foreach ($ticketsToDelete as $ticketId) {
+            $tiket = Tiket::find($ticketId);
+            if ($tiket && !$tiket->detailOrders()->exists()) {
+                $tiket->delete();
+            }
+        }
+
+        return redirect()
+            ->route('admin.events.index')
+            ->with('success', 'Event berhasil diperbarui!');
+    }
+
+    /**
+     * Remove the specified event from storage.
+     */
+    public function destroy(Event $event)
+    {
+        // Check if event has sales
+        if ($event->hasSales()) {
+            return redirect()
+                ->route('admin.events.index')
+                ->with('error', 'Event tidak dapat dihapus karena sudah memiliki penjualan tiket.');
+        }
+
+        // Delete image from storage if it's not the default
+        if ($event->gambar && $event->gambar !== 'konser.jpg' && Storage::disk('public')->exists($event->gambar)) {
+            Storage::disk('public')->delete($event->gambar);
+        }
+
+        // Delete event (tickets will be deleted via cascade)
+        $event->delete();
+
+        return redirect()
+            ->route('admin.events.index')
+            ->with('success', 'Event berhasil dihapus!');
+    }
+
+    /**
+     * Display the specified event (public view).
      */
     public function show(Event $event)
     {
         // Load the event with its relationships
-        $event->load(['kategori', 'tikets']);
+        $event->load(['kategori', 'tikets', 'user']);
+
+        // Get related events (same category, upcoming, max 4, exclude current)
+        $relatedEvents = Event::where('kategori_id', $event->kategori_id)
+            ->where('id', '!=', $event->id)
+            ->upcoming()
+            ->with(['kategori', 'tikets'])
+            ->limit(4)
+            ->get()
+            ->map(function ($e) {
+                $e->tikets_min_harga = $e->tikets->min('harga') ?? 0;
+                return $e;
+            });
 
         return view('events.show', [
-            'event' => $event,
+            'event'         => $event,
+            'relatedEvents' => $relatedEvents,
         ]);
     }
 }
