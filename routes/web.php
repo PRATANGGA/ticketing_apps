@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TiketController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -21,6 +22,11 @@ Route::prefix('admin')->name('categories.')->middleware(['auth', 'verified'])->g
     Route::post('/categories', [CategoryController::class, 'store'])->name('store');
     Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('update');
     Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('destroy');
+});
+
+// Tiket routes (admin)
+Route::prefix('admin')->middleware(['auth', 'verified'])->group(function () {
+    Route::resource('tikets', TiketController::class)->except(['show']);
 });
 
 Route::middleware('auth')->group(function () {

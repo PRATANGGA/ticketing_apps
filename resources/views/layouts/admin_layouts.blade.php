@@ -38,6 +38,16 @@
                             Manajemen Kategori
                         </a>
                     </li>
+
+                    <li>
+                        <a href="{{ route('tikets.index') }}"
+                           class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition-colors {{ request()->routeIs('tikets.*') ? 'bg-blue-50 text-blue-600' : '' }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" class="w-5 h-5 mr-3">
+                                <path fill="currentColor" d="M14.5 13.5h-5a.5.5 0 0 1 0-1h5a.5.5 0 0 1 0 1m0-3h-5a.5.5 0 0 1 0-1h5a.5.5 0 0 1 0 1M20 12c0 .55.45 1 1 1v4c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2v-4c.55 0 1-.45 1-1s-.45-1-1-1V7c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2v4c-.55 0-1 .45-1 1m-1-1.42c-.6.35-1 1-1 1.42s.4 1.07 1 1.42V17H5v-3.58c.6-.35 1-1 1-1.42s-.4-1.07-1-1.42V7h14z"/>
+                            </svg>
+                            Manajemen Tiket
+                        </a>
+                    </li>
                 </ul>
             </div>
 
