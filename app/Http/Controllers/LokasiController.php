@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 class LokasiController extends Controller
 {
     /**
-     * Display a listing of lokasi.
+     * Display a listing of lokasi (non-deleted).
      */
     public function index()
     {
@@ -63,16 +63,10 @@ class LokasiController extends Controller
     }
 
     /**
-     * Remove the specified lokasi.
+     * Soft-delete the specified lokasi (tanpa kondisi).
      */
     public function destroy(Lokasi $lokasi)
     {
-        if ($lokasi->events()->exists()) {
-            return redirect()
-                ->route('admin.lokasi.index')
-                ->with('error', 'Lokasi tidak dapat dihapus karena masih digunakan oleh event.');
-        }
-
         $lokasi->delete();
 
         return redirect()

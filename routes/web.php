@@ -39,10 +39,10 @@ Route::prefix('admin')->name('admin.events.')->middleware(['auth', 'verified'])-
 
 // Lokasi management routes (admin)
 Route::prefix('admin')->name('admin.lokasi.')->middleware(['auth', 'verified'])->group(function () {
-    Route::get('/lokasi', [LokasiController::class, 'index'])->name('index');
-    Route::post('/lokasi', [LokasiController::class, 'store'])->name('store');
-    Route::put('/lokasi/{lokasi}', [LokasiController::class, 'update'])->name('update');
-    Route::delete('/lokasi/{lokasi}', [LokasiController::class, 'destroy'])->name('destroy');
+    Route::get('/lokasi',              [LokasiController::class, 'index'])->name('index');
+    Route::post('/lokasi',             [LokasiController::class, 'store'])->name('store');
+    Route::put('/lokasi/{lokasi}',     [LokasiController::class, 'update'])->name('update');
+    Route::delete('/lokasi/{lokasi}',  [LokasiController::class, 'destroy'])->name('destroy');
 });
 
 Route::middleware('auth')->group(function () {
