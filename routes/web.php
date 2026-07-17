@@ -26,12 +26,15 @@ Route::prefix('admin')->name('categories.')->middleware(['auth', 'verified'])->g
 
 // Event management routes (admin)
 Route::prefix('admin')->name('admin.events.')->middleware(['auth', 'verified'])->group(function () {
-    Route::get('/events', [EventController::class, 'index'])->name('index');
-    Route::get('/events/create', [EventController::class, 'create'])->name('create');
-    Route::post('/events', [EventController::class, 'store'])->name('store');
-    Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('edit');
-    Route::put('/events/{event}', [EventController::class, 'update'])->name('update');
-    Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('destroy');
+    Route::get('/events',                   [EventController::class, 'index'])->name('index');
+    Route::get('/events/create',            [EventController::class, 'create'])->name('create');
+    Route::post('/events',                  [EventController::class, 'store'])->name('store');
+    Route::get('/events/trash',             [EventController::class, 'trash'])->name('trash');
+    Route::post('/events/{id}/restore',     [EventController::class, 'restore'])->name('restore');
+    Route::delete('/events/{id}/force',     [EventController::class, 'forceDelete'])->name('force-delete');
+    Route::get('/events/{event}/edit',      [EventController::class, 'edit'])->name('edit');
+    Route::put('/events/{event}',           [EventController::class, 'update'])->name('update');
+    Route::delete('/events/{event}',        [EventController::class, 'destroy'])->name('destroy');
 });
 
 // Lokasi management routes (admin)

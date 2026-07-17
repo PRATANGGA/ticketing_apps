@@ -17,33 +17,97 @@ class EventController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Event::with(['kategori', 'tikets']);
+        $query = Event::with(['kategori', 'lokasi', 'tikets']);
 
         // Filter by kategori_id
         if ($request->filled('kategori_id')) {
             $query->where('kategori_id', $request->get('kategori_id'));
         }
 
-        // Search by judul
+        // Filter by lokasi_id
+        if ($request->filled('lokasi_id')) {
+            $query->where('lokasi_id', $request->get('lokasi_id'));
+        }
+
+        // Search by judul OR lokasi name
         if ($request->filled('search')) {
             $search = $request->get('search');
             $query->where(function ($q) use ($search) {
-                $q->where('judul', 'like', "%{$search}%");
+                $q->where('judul', 'like', "%{$search}%")
+                  ->orWhereHas('lokasi', function ($lq) use ($search) {
+                      $lq->where('nama', 'like', "%{$search}%")
+                         ->orWhere('kota', 'like', "%{$search}%");
+                  });
             });
         }
 
         // Sort by tanggal_waktu
-        $sort = $request->get('sort', 'asc');
+        $sort = $request->get('sort', 'desc');
         $query->orderBy('tanggal_waktu', $sort);
 
         // Paginate
-        $events = $query->paginate(10);
+        $events = $query->paginate(10)->withQueryString();
 
-        // Get all categories for filter dropdown
+        // Get all categories and locations for filter dropdowns
         $kategoris = Kategori::all();
-        $lokasis = Lokasi::orderBy('nama')->get();
+        $lokasis   = Lokasi::orderBy('nama')->get();
 
         return view('pages.admin.events.index', compact('events', 'kategoris', 'lokasis'));
+    }
+
+    /**
+     * Show the trash (soft-deleted events).
+     */
+    public function trash(Request $request)
+    {
+        $query = Event::onlyTrashed()->with(['kategori', 'lokasi']);
+
+        if ($request->filled('search')) {
+            $search = $request->get('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('judul', 'like', "%{$search}%")
+                  ->orWhereHas('lokasi', function ($lq) use ($search) {
+                      $lq->where('nama', 'like', "%{$search}%")
+                         ->orWhere('kota', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $events = $query->orderBy('deleted_at', 'desc')->paginate(10)->withQueryString();
+
+        return view('pages.admin.events.trash', compact('events'));
+    }
+
+    /**
+     * Restore a soft-deleted event.
+     */
+    public function restore($id)
+    {
+        $event = Event::onlyTrashed()->findOrFail($id);
+        $event->restore();
+
+        return redirect()
+            ->route('admin.events.trash')
+            ->with('success', 'Event berhasil dipulihkan!');
+    }
+
+    /**
+     * Permanently delete a soft-deleted event.
+     */
+    public function forceDelete($id)
+    {
+        $event = Event::onlyTrashed()->findOrFail($id);
+
+        // Delete image from storage if it's not the default
+        if ($event->gambar && $event->gambar !== 'konser.jpg' && Storage::disk('public')->exists($event->gambar)) {
+            Storage::disk('public')->delete($event->gambar);
+        }
+
+        $event->forceDelete();
+
+        return redirect()
+            ->route('admin.events.trash')
+            ->with('success', 'Event berhasil dihapus permanen!');
     }
 
     /**
@@ -52,7 +116,7 @@ class EventController extends Controller
     public function create()
     {
         $kategoris = Kategori::all();
-        $lokasis = Lokasi::orderBy('nama')->get();
+        $lokasis   = Lokasi::orderBy('nama')->get();
 
         return view('pages.admin.events.create', compact('kategoris', 'lokasis'));
     }
@@ -99,7 +163,7 @@ class EventController extends Controller
     public function edit(Event $event)
     {
         $kategoris = Kategori::all();
-        $lokasis = Lokasi::orderBy('nama')->get();
+        $lokasis   = Lokasi::orderBy('nama')->get();
         $event->load('tikets');
         $hasSales = $event->hasSales();
 
@@ -183,7 +247,7 @@ class EventController extends Controller
     }
 
     /**
-     * Remove the specified event from storage.
+     * Soft-delete the specified event.
      */
     public function destroy(Event $event)
     {
@@ -194,17 +258,12 @@ class EventController extends Controller
                 ->with('error', 'Event tidak dapat dihapus karena sudah memiliki penjualan tiket.');
         }
 
-        // Delete image from storage if it's not the default
-        if ($event->gambar && $event->gambar !== 'konser.jpg' && Storage::disk('public')->exists($event->gambar)) {
-            Storage::disk('public')->delete($event->gambar);
-        }
-
-        // Delete event (tickets will be deleted via cascade)
+        // Soft delete — image stays in storage (can be restored)
         $event->delete();
 
         return redirect()
             ->route('admin.events.index')
-            ->with('success', 'Event berhasil dihapus!');
+            ->with('success', 'Event berhasil dipindahkan ke tempat sampah!');
     }
 
     /**
@@ -219,7 +278,7 @@ class EventController extends Controller
         $relatedEvents = Event::where('kategori_id', $event->kategori_id)
             ->where('id', '!=', $event->id)
             ->upcoming()
-            ->with(['kategori', 'tikets'])
+            ->with(['kategori', 'lokasi', 'tikets'])
             ->limit(4)
             ->get()
             ->map(function ($e) {

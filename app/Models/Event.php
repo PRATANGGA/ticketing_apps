@@ -5,11 +5,12 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
 class Event extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -54,16 +55,7 @@ class Event extends Model
         return $this->hasMany(Order::class);
     }
 
-    // =====================
-    // Accessors
-    // =====================
-
-    /**
-     * Get the status of the event.
-     * - "Upcoming" if tanggal_waktu > now()
-     * - "Ongoing" if the event started within the last 3 hours
-     * - "Completed" if the event ended (more than 3 hours ago)
-     */
+ 
     public function getStatusAttribute(): string
     {
         $now = Carbon::now();
@@ -117,25 +109,11 @@ class Event extends Model
         return '-';
     }
 
-    // =====================
-    // Helper Methods
-    // =====================
-
-    /**
-     * Check if the event has any sales/orders.
-     */
     public function hasSales(): bool
     {
         return $this->orders()->exists();
     }
 
-    // =====================
-    // Query Scopes
-    // =====================
-
-    /**
-     * Scope to filter upcoming events.
-     */
     public function scopeUpcoming($query)
     {
         return $query->where('tanggal_waktu', '>', Carbon::now());

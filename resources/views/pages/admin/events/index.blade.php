@@ -7,12 +7,25 @@
     {{-- Header --}}
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
         <h1 class="text-3xl font-semibold">Manajemen Event</h1>
-        <a href="{{ route('admin.events.create') }}" class="btn btn-primary">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-            Tambah Event
-        </a>
+        <div class="flex gap-2">
+            {{-- Trash link with count --}}
+            @php $trashedCount = \App\Models\Event::onlyTrashed()->count(); @endphp
+            @if($trashedCount > 0)
+                <a href="{{ route('admin.events.trash') }}" class="btn btn-ghost btn-sm gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                    Sampah
+                    <span class="badge badge-error badge-sm">{{ $trashedCount }}</span>
+                </a>
+            @endif
+            <a href="{{ route('admin.events.create') }}" class="btn btn-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Tambah Event
+            </a>
+        </div>
     </div>
 
     {{-- Alerts --}}
@@ -36,13 +49,25 @@
 
     {{-- Filter Form --}}
     <div class="bg-white rounded-lg shadow-sm p-5 mb-6">
-        <form method="GET" action="{{ route('admin.events.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <form method="GET" action="{{ route('admin.events.index') }}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
             {{-- Search --}}
-            <div class="form-control">
+            <div class="form-control lg:col-span-2">
                 <label class="label">
                     <span class="label-text font-medium">Cari Event</span>
                 </label>
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari judul atau lokasi..." class="input input-bordered w-full" />
+                <div class="relative">
+                    <input type="text" name="search" value="{{ request('search') }}"
+                           placeholder="Cari judul atau lokasi..."
+                           class="input input-bordered w-full pr-10" />
+                    @if(request('search'))
+                        <a href="{{ route('admin.events.index', array_merge(request()->except('search', 'page'))) }}"
+                           class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </a>
+                    @endif
+                </div>
             </div>
 
             {{-- Kategori Filter --}}
@@ -60,28 +85,59 @@
                 </select>
             </div>
 
-            {{-- Sort --}}
+            {{-- Lokasi Filter --}}
             <div class="form-control">
                 <label class="label">
-                    <span class="label-text font-medium">Urutkan</span>
+                    <span class="label-text font-medium">Lokasi</span>
                 </label>
-                <select name="sort" class="select select-bordered w-full">
-                    <option value="asc" {{ request('sort', 'asc') == 'asc' ? 'selected' : '' }}>Tanggal Terlama</option>
-                    <option value="desc" {{ request('sort') == 'desc' ? 'selected' : '' }}>Tanggal Terbaru</option>
+                <select name="lokasi_id" class="select select-bordered w-full">
+                    <option value="">Semua Lokasi</option>
+                    @foreach($lokasis as $lokasi)
+                        <option value="{{ $lokasi->id }}" {{ request('lokasi_id') == $lokasi->id ? 'selected' : '' }}>
+                            {{ $lokasi->nama }}{{ $lokasi->kota ? ' — ' . $lokasi->kota : '' }}
+                        </option>
+                    @endforeach
                 </select>
             </div>
 
-            {{-- Buttons --}}
-            <div class="flex gap-2">
-                <button type="submit" class="btn btn-primary flex-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            {{-- Sort + Button --}}
+            <div class="flex gap-2 items-end">
+                <div class="form-control flex-1">
+                    <label class="label">
+                        <span class="label-text font-medium">Urutkan</span>
+                    </label>
+                    <select name="sort" class="select select-bordered w-full">
+                        <option value="desc" {{ request('sort', 'desc') == 'desc' ? 'selected' : '' }}>Terbaru</option>
+                        <option value="asc"  {{ request('sort') == 'asc' ? 'selected' : '' }}>Terlama</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
                     </svg>
-                    Filter
                 </button>
-                <a href="{{ route('admin.events.index') }}" class="btn btn-ghost flex-1">Reset</a>
+                <a href="{{ route('admin.events.index') }}" class="btn btn-ghost">Reset</a>
             </div>
         </form>
+
+        {{-- Active filters indicator --}}
+        @if(request('search') || request('kategori_id') || request('lokasi_id'))
+            <div class="flex items-center gap-2 mt-3 pt-3 border-t text-sm text-gray-500">
+                <span>Filter aktif:</span>
+                @if(request('search'))
+                    <span class="badge badge-outline">Cari: "{{ request('search') }}"</span>
+                @endif
+                @if(request('kategori_id'))
+                    @php $k = $kategoris->firstWhere('id', request('kategori_id')); @endphp
+                    <span class="badge badge-outline">Kategori: {{ $k?->nama }}</span>
+                @endif
+                @if(request('lokasi_id'))
+                    @php $l = $lokasis->firstWhere('id', request('lokasi_id')); @endphp
+                    <span class="badge badge-outline">Lokasi: {{ $l?->nama }}</span>
+                @endif
+                <span class="text-gray-400">— {{ $events->total() }} event ditemukan</span>
+            </div>
+        @endif
     </div>
 
     {{-- Events Table --}}
@@ -96,7 +152,7 @@
                     <th>Tanggal</th>
                     <th>Lokasi</th>
                     <th>Status</th>
-                    <th class="w-40">Aksi</th>
+                    <th class="w-32">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -123,7 +179,7 @@
                         </td>
                         <td>
                             @if($event->lokasi)
-                                <span>{{ $event->lokasi->nama }}</span>
+                                <span class="font-medium">{{ $event->lokasi->nama }}</span>
                                 @if($event->lokasi->kota)
                                     <br><span class="text-xs text-gray-400">{{ $event->lokasi->kota }}</span>
                                 @endif
@@ -155,7 +211,7 @@
                                     </svg>
                                 </a>
                                 <form action="{{ route('admin.events.destroy', $event) }}" method="POST" class="inline"
-                                      onsubmit="return confirm('Apakah Anda yakin ingin menghapus event &quot;{{ $event->judul }}&quot;?')">
+                                      onsubmit="return confirm('Pindahkan event \"{{ $event->judul }}\" ke tempat sampah?')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-xs btn-ghost text-red-600" title="Hapus">
@@ -174,8 +230,18 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                                 </svg>
-                                <p class="font-medium">Belum ada event</p>
-                                <p class="text-sm">Klik "Tambah Event" untuk membuat event baru.</p>
+                                <p class="font-medium">
+                                    @if(request('search') || request('kategori_id') || request('lokasi_id'))
+                                        Tidak ada event yang cocok dengan filter.
+                                    @else
+                                        Belum ada event
+                                    @endif
+                                </p>
+                                @if(request('search') || request('kategori_id') || request('lokasi_id'))
+                                    <a href="{{ route('admin.events.index') }}" class="btn btn-xs btn-ghost">Reset Filter</a>
+                                @else
+                                    <p class="text-sm">Klik "Tambah Event" untuk membuat event baru.</p>
+                                @endif
                             </div>
                         </td>
                     </tr>
@@ -187,7 +253,7 @@
     {{-- Pagination --}}
     @if($events->hasPages())
         <div class="mt-6 flex justify-center">
-            {{ $events->appends(request()->except('page'))->links() }}
+            {{ $events->links() }}
         </div>
     @endif
 </div>
