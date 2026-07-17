@@ -9,21 +9,31 @@ class Lokasi extends Model
 {
     use HasFactory;
 
+    protected $table = 'lokasi';
+
     protected $fillable = [
-        'nama',
-        'alamat',
-        'kota',
+        'nama_lokasi',
+        'aktif',
     ];
 
+    // =====================
+    // Relationships
+    // =====================
 
     public function events()
     {
         return $this->hasMany(Event::class);
     }
 
-    public function getNamaLengkapAttribute(): string
+    // =====================
+    // Scopes
+    // =====================
+
+    /**
+     * Only return active locations.
+     */
+    public function scopeAktif($query)
     {
-        $parts = array_filter([$this->nama, $this->kota]);
-        return implode(', ', $parts);
+        return $query->where('aktif', 'Y');
     }
 }

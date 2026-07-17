@@ -50,7 +50,7 @@ class EventController extends Controller
 
         // Get all categories and locations for filter dropdowns
         $kategoris = Kategori::all();
-        $lokasis   = Lokasi::orderBy('nama')->get();
+        $lokasis   = Lokasi::orderBy('nama_lokasi')->get();
 
         return view('pages.admin.events.index', compact('events', 'kategoris', 'lokasis'));
     }
@@ -116,7 +116,7 @@ class EventController extends Controller
     public function create()
     {
         $kategoris = Kategori::all();
-        $lokasis   = Lokasi::orderBy('nama')->get();
+        $lokasis   = Lokasi::orderBy('nama_lokasi')->get();
 
         return view('pages.admin.events.create', compact('kategoris', 'lokasis'));
     }
@@ -163,7 +163,7 @@ class EventController extends Controller
     public function edit(Event $event)
     {
         $kategoris = Kategori::all();
-        $lokasis   = Lokasi::orderBy('nama')->get();
+        $lokasis   = Lokasi::orderBy('nama_lokasi')->get();
         $event->load('tikets');
         $hasSales = $event->hasSales();
 

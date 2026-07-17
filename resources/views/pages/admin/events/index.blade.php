@@ -94,7 +94,7 @@
                     <option value="">Semua Lokasi</option>
                     @foreach($lokasis as $lokasi)
                         <option value="{{ $lokasi->id }}" {{ request('lokasi_id') == $lokasi->id ? 'selected' : '' }}>
-                            {{ $lokasi->nama }}{{ $lokasi->kota ? ' — ' . $lokasi->kota : '' }}
+                            {{ $lokasi->nama_lokasi }}
                         </option>
                     @endforeach
                 </select>
@@ -179,10 +179,7 @@
                         </td>
                         <td>
                             @if($event->lokasi)
-                                <span class="font-medium">{{ $event->lokasi->nama }}</span>
-                                @if($event->lokasi->kota)
-                                    <br><span class="text-xs text-gray-400">{{ $event->lokasi->kota }}</span>
-                                @endif
+                                <span class="font-medium">{{ $event->lokasi->nama_lokasi }}</span>
                             @else
                                 <span class="text-gray-400">-</span>
                             @endif

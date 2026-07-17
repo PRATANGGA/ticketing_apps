@@ -25,7 +25,7 @@ class EventFormRequest extends FormRequest
         $rules = [
             'judul'          => 'required|string|max:255',
             'deskripsi'      => 'required|string',
-            'lokasi_id'      => 'required|exists:lokasis,id',
+            'lokasi_id'      => 'required|exists:lokasi,id',
             'kategori_id'    => 'required|exists:kategoris,id',
             'tanggal_waktu'  => 'required|date|after:now',
             'gambar'         => 'nullable|image|mimes:jpg,jpeg,png|max:2048',

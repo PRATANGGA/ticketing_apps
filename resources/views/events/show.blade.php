@@ -42,13 +42,7 @@
                                 </svg>
                                 <span>
                                     @if($event->lokasi)
-                                        {{ $event->lokasi->nama }}
-                                        @if($event->lokasi->kota)
-                                            <span class="text-sm opacity-75">, {{ $event->lokasi->kota }}</span>
-                                        @endif
-                                        @if($event->lokasi->alamat)
-                                            <br><span class="text-sm opacity-75">{{ $event->lokasi->alamat }}</span>
-                                        @endif
+                                        {{ $event->lokasi->nama_lokasi }}
                                     @else
                                         Lokasi tidak tersedia
                                     @endif

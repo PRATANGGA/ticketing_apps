@@ -81,10 +81,7 @@
                         </td>
                         <td>
                             @if($event->lokasi)
-                                <span>{{ $event->lokasi->nama }}</span>
-                                @if($event->lokasi->kota)
-                                    <br><span class="text-xs text-gray-400">{{ $event->lokasi->kota }}</span>
-                                @endif
+                                <span>{{ $event->lokasi->nama_lokasi }}</span>
                             @else
                                 <span class="text-gray-400">-</span>
                             @endif

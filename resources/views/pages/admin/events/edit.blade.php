@@ -105,7 +105,7 @@
                         <option value="">Pilih Lokasi</option>
                         @foreach($lokasis as $lokasi)
                             <option value="{{ $lokasi->id }}" {{ old('lokasi_id', $event->lokasi_id) == $lokasi->id ? 'selected' : '' }}>
-                                {{ $lokasi->nama }}{{ $lokasi->kota ? ' — ' . $lokasi->kota : '' }}
+                                {{ $lokasi->nama_lokasi }}
                             </option>
                         @endforeach
                     </select>

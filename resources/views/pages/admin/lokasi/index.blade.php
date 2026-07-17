@@ -9,7 +9,7 @@
         <button class="btn btn-primary ml-auto" onclick="add_modal.showModal()">Tambah Lokasi</button>
     </div>
 
-    {{-- Success/Error Flash --}}
+    {{-- Flash Messages --}}
     @if(session('success'))
         <div class="alert alert-success mb-4">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -33,8 +33,7 @@
                 <tr>
                     <th>No</th>
                     <th>Nama Lokasi</th>
-                    <th>Alamat</th>
-                    <th>Kota</th>
+                    <th class="text-center">Aktif</th>
                     <th>Jumlah Event</th>
                     <th>Aksi</th>
                 </tr>
@@ -43,32 +42,38 @@
                 @forelse ($lokasis as $index => $lokasi)
                 <tr>
                     <th>{{ $index + 1 }}</th>
-                    <td class="font-medium">{{ $lokasi->nama }}</td>
-                    <td>{{ $lokasi->alamat ?? '-' }}</td>
-                    <td>{{ $lokasi->kota ?? '-' }}</td>
-                    <td>
-                        <span class="badge badge-ghost">{{ $lokasi->events_count ?? $lokasi->events->count() }} event</span>
+                    <td class="font-medium">{{ $lokasi->nama_lokasi }}</td>
+                    <td class="text-center">
+                        @if($lokasi->aktif === 'Y')
+                            <span class="badge badge-success">Aktif</span>
+                        @else
+                            <span class="badge badge-ghost">Tidak Aktif</span>
+                        @endif
                     </td>
                     <td>
-                        <button class="btn btn-sm btn-primary mr-2"
+                        <span class="badge badge-ghost">{{ $lokasi->events->count() }} event</span>
+                    </td>
+                    <td class="flex gap-2">
+                        <button class="btn btn-sm btn-primary"
                             onclick="openEditModal(this)"
                             data-id="{{ $lokasi->id }}"
-                            data-nama="{{ $lokasi->nama }}"
-                            data-alamat="{{ $lokasi->alamat }}"
-                            data-kota="{{ $lokasi->kota }}">
+                            data-nama="{{ $lokasi->nama_lokasi }}"
+                            data-aktif="{{ $lokasi->aktif }}">
                             Edit
                         </button>
                         <button class="btn btn-sm bg-red-500 text-white"
                             onclick="openDeleteModal(this)"
                             data-id="{{ $lokasi->id }}"
-                            data-nama="{{ $lokasi->nama }}">
+                            data-nama="{{ $lokasi->nama_lokasi }}">
                             Hapus
                         </button>
                     </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="6" class="text-center text-gray-400 py-8">Belum ada lokasi tersedia. Tambah lokasi terlebih dahulu.</td>
+                    <td colspan="5" class="text-center text-gray-400 py-8">
+                        Belum ada lokasi. Tambah lokasi terlebih dahulu.
+                    </td>
                 </tr>
                 @endforelse
             </tbody>
@@ -76,7 +81,7 @@
     </div>
 </div>
 
-{{-- Add Lokasi Modal --}}
+{{-- Add Modal --}}
 <dialog id="add_modal" class="modal">
     <form method="POST" action="{{ route('admin.lokasi.store') }}" class="modal-box">
         @csrf
@@ -86,21 +91,18 @@
             <label class="label mb-1">
                 <span class="label-text">Nama Lokasi <span class="text-red-500">*</span></span>
             </label>
-            <input type="text" placeholder="Contoh: Gelora Bung Karno" class="input input-bordered w-full" name="nama" required />
+            <input type="text" name="nama_lokasi" placeholder="Contoh: Gelora Bung Karno"
+                   class="input input-bordered w-full" required />
         </div>
 
         <div class="form-control w-full mb-4">
             <label class="label mb-1">
-                <span class="label-text">Alamat</span>
+                <span class="label-text">Aktif</span>
             </label>
-            <input type="text" placeholder="Contoh: Jl. Pintu Satu Senayan" class="input input-bordered w-full" name="alamat" />
-        </div>
-
-        <div class="form-control w-full mb-4">
-            <label class="label mb-1">
-                <span class="label-text">Kota</span>
-            </label>
-            <input type="text" placeholder="Contoh: Jakarta" class="input input-bordered w-full" name="kota" />
+            <select name="aktif" class="select select-bordered w-full">
+                <option value="Y" selected>Y — Aktif</option>
+                <option value="N">N — Tidak Aktif</option>
+            </select>
         </div>
 
         <div class="modal-action">
@@ -110,7 +112,7 @@
     </form>
 </dialog>
 
-{{-- Edit Lokasi Modal --}}
+{{-- Edit Modal --}}
 <dialog id="edit_modal" class="modal">
     <form method="POST" class="modal-box" id="edit_form">
         @csrf
@@ -122,21 +124,18 @@
             <label class="label mb-1">
                 <span class="label-text">Nama Lokasi <span class="text-red-500">*</span></span>
             </label>
-            <input type="text" placeholder="Nama lokasi" class="input input-bordered w-full" id="edit_nama" name="nama" required />
+            <input type="text" name="nama_lokasi" id="edit_nama_lokasi"
+                   class="input input-bordered w-full" required />
         </div>
 
         <div class="form-control w-full mb-4">
             <label class="label mb-1">
-                <span class="label-text">Alamat</span>
+                <span class="label-text">Aktif</span>
             </label>
-            <input type="text" placeholder="Alamat" class="input input-bordered w-full" id="edit_alamat" name="alamat" />
-        </div>
-
-        <div class="form-control w-full mb-4">
-            <label class="label mb-1">
-                <span class="label-text">Kota</span>
-            </label>
-            <input type="text" placeholder="Kota" class="input input-bordered w-full" id="edit_kota" name="kota" />
+            <select name="aktif" id="edit_aktif" class="select select-bordered w-full">
+                <option value="Y">Y — Aktif</option>
+                <option value="N">N — Tidak Aktif</option>
+            </select>
         </div>
 
         <div class="modal-action">
@@ -146,7 +145,7 @@
     </form>
 </dialog>
 
-{{-- Delete Lokasi Modal --}}
+{{-- Delete Modal --}}
 <dialog id="delete_modal" class="modal">
     <form method="POST" class="modal-box" id="delete_form">
         @csrf
@@ -165,15 +164,13 @@
 
 <script>
     function openEditModal(button) {
-        const id     = button.dataset.id;
-        const nama   = button.dataset.nama;
-        const alamat = button.dataset.alamat || '';
-        const kota   = button.dataset.kota || '';
+        const id    = button.dataset.id;
+        const nama  = button.dataset.nama;
+        const aktif = button.dataset.aktif;
 
-        document.getElementById('edit_nama').value   = nama;
-        document.getElementById('edit_alamat').value = alamat;
-        document.getElementById('edit_kota').value   = kota;
-        document.getElementById('edit_form').action  = `{{ url('/admin/lokasi') }}/${id}`;
+        document.getElementById('edit_nama_lokasi').value = nama;
+        document.getElementById('edit_aktif').value       = aktif;
+        document.getElementById('edit_form').action       = `{{ url('/admin/lokasi') }}/${id}`;
 
         edit_modal.showModal();
     }

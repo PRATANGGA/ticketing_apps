@@ -8,11 +8,11 @@ use Illuminate\Http\Request;
 class LokasiController extends Controller
 {
     /**
-     * Display a listing of lokasi (admin dashboard page).
+     * Display a listing of lokasi.
      */
     public function index()
     {
-        $lokasis = Lokasi::orderBy('nama')->get();
+        $lokasis = Lokasi::orderBy('nama_lokasi')->get();
         return view('pages.admin.lokasi.index', compact('lokasis'));
     }
 
@@ -22,17 +22,17 @@ class LokasiController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'nama'   => 'required|string|max:255',
-            'alamat' => 'nullable|string|max:500',
-            'kota'   => 'nullable|string|max:100',
+            'nama_lokasi' => 'required|string|max:255',
+            'aktif'       => 'nullable|in:Y,N',
         ], [
-            'nama.required' => 'Nama lokasi wajib diisi.',
-            'nama.max'      => 'Nama lokasi maksimal 255 karakter.',
-            'alamat.max'    => 'Alamat maksimal 500 karakter.',
-            'kota.max'      => 'Kota maksimal 100 karakter.',
+            'nama_lokasi.required' => 'Nama lokasi wajib diisi.',
+            'nama_lokasi.max'      => 'Nama lokasi maksimal 255 karakter.',
         ]);
 
-        Lokasi::create($request->only('nama', 'alamat', 'kota'));
+        Lokasi::create([
+            'nama_lokasi' => $request->nama_lokasi,
+            'aktif'       => $request->aktif ?? 'Y',
+        ]);
 
         return redirect()
             ->route('admin.lokasi.index')
@@ -45,17 +45,17 @@ class LokasiController extends Controller
     public function update(Request $request, Lokasi $lokasi)
     {
         $request->validate([
-            'nama'   => 'required|string|max:255',
-            'alamat' => 'nullable|string|max:500',
-            'kota'   => 'nullable|string|max:100',
+            'nama_lokasi' => 'required|string|max:255',
+            'aktif'       => 'nullable|in:Y,N',
         ], [
-            'nama.required' => 'Nama lokasi wajib diisi.',
-            'nama.max'      => 'Nama lokasi maksimal 255 karakter.',
-            'alamat.max'    => 'Alamat maksimal 500 karakter.',
-            'kota.max'      => 'Kota maksimal 100 karakter.',
+            'nama_lokasi.required' => 'Nama lokasi wajib diisi.',
+            'nama_lokasi.max'      => 'Nama lokasi maksimal 255 karakter.',
         ]);
 
-        $lokasi->update($request->only('nama', 'alamat', 'kota'));
+        $lokasi->update([
+            'nama_lokasi' => $request->nama_lokasi,
+            'aktif'       => $request->aktif ?? 'Y',
+        ]);
 
         return redirect()
             ->route('admin.lokasi.index')
@@ -67,7 +67,6 @@ class LokasiController extends Controller
      */
     public function destroy(Lokasi $lokasi)
     {
-        // Check if lokasi is being used by any events
         if ($lokasi->events()->exists()) {
             return redirect()
                 ->route('admin.lokasi.index')
