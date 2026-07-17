@@ -78,9 +78,20 @@
                         <span class="text-sm font-medium text-gray-700">Lokasi</span>
                         <span class="text-red-500">*</span>
                     </label>
-                    <input type="text" name="lokasi" value="{{ old('lokasi') }}" placeholder="Masukkan lokasi event"
-                           class="input input-bordered w-full @error('lokasi') input-error @enderror" required />
-                    @error('lokasi')
+                    <select name="lokasi_id" class="select select-bordered w-full @error('lokasi_id') select-error @enderror" required>
+                        <option value="">Pilih Lokasi</option>
+                        @foreach($lokasis as $lokasi)
+                            <option value="{{ $lokasi->id }}" {{ old('lokasi_id') == $lokasi->id ? 'selected' : '' }}>
+                                {{ $lokasi->nama }}{{ $lokasi->kota ? ' — ' . $lokasi->kota : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @if($lokasis->isEmpty())
+                        <p class="text-amber-600 text-xs mt-1">
+                            Belum ada lokasi. <a href="{{ route('admin.lokasi.index') }}" class="underline font-medium">Tambah lokasi terlebih dahulu.</a>
+                        </p>
+                    @endif
+                    @error('lokasi_id')
                         <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                     @enderror
                 </div>

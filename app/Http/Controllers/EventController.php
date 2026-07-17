@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\EventFormRequest;
 use App\Models\Event;
 use App\Models\Kategori;
+use App\Models\Lokasi;
 use App\Models\Tiket;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -23,12 +24,11 @@ class EventController extends Controller
             $query->where('kategori_id', $request->get('kategori_id'));
         }
 
-        // Search by judul or lokasi
+        // Search by judul
         if ($request->filled('search')) {
             $search = $request->get('search');
             $query->where(function ($q) use ($search) {
-                $q->where('judul', 'like', "%{$search}%")
-                  ->orWhere('lokasi', 'like', "%{$search}%");
+                $q->where('judul', 'like', "%{$search}%");
             });
         }
 
@@ -41,8 +41,9 @@ class EventController extends Controller
 
         // Get all categories for filter dropdown
         $kategoris = Kategori::all();
+        $lokasis = Lokasi::orderBy('nama')->get();
 
-        return view('pages.admin.events.index', compact('events', 'kategoris'));
+        return view('pages.admin.events.index', compact('events', 'kategoris', 'lokasis'));
     }
 
     /**
@@ -51,8 +52,9 @@ class EventController extends Controller
     public function create()
     {
         $kategoris = Kategori::all();
+        $lokasis = Lokasi::orderBy('nama')->get();
 
-        return view('pages.admin.events.create', compact('kategoris'));
+        return view('pages.admin.events.create', compact('kategoris', 'lokasis'));
     }
 
     /**
@@ -70,9 +72,9 @@ class EventController extends Controller
         $event = Event::create([
             'user_id'       => auth()->id(),
             'kategori_id'   => $request->kategori_id,
+            'lokasi_id'     => $request->lokasi_id,
             'judul'         => $request->judul,
             'deskripsi'     => $request->deskripsi,
-            'lokasi'        => $request->lokasi,
             'gambar'        => $gambar,
             'tanggal_waktu' => $request->tanggal_waktu,
         ]);
@@ -97,10 +99,11 @@ class EventController extends Controller
     public function edit(Event $event)
     {
         $kategoris = Kategori::all();
+        $lokasis = Lokasi::orderBy('nama')->get();
         $event->load('tikets');
         $hasSales = $event->hasSales();
 
-        return view('pages.admin.events.edit', compact('event', 'kategoris', 'hasSales'));
+        return view('pages.admin.events.edit', compact('event', 'kategoris', 'lokasis', 'hasSales'));
     }
 
     /**
@@ -131,9 +134,9 @@ class EventController extends Controller
         // Update event
         $event->update([
             'kategori_id'   => $request->kategori_id,
+            'lokasi_id'     => $request->lokasi_id,
             'judul'         => $request->judul,
             'deskripsi'     => $request->deskripsi,
-            'lokasi'        => $request->lokasi,
             'gambar'        => $gambar,
             'tanggal_waktu' => $hasSales ? $event->tanggal_waktu : $request->tanggal_waktu,
         ]);
@@ -210,7 +213,7 @@ class EventController extends Controller
     public function show(Event $event)
     {
         // Load the event with its relationships
-        $event->load(['kategori', 'tikets', 'user']);
+        $event->load(['kategori', 'lokasi', 'tikets', 'user']);
 
         // Get related events (same category, upcoming, max 4, exclude current)
         $relatedEvents = Event::where('kategori_id', $event->kategori_id)
