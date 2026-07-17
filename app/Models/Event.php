@@ -105,6 +105,18 @@ class Event extends Model
         return asset('storage/konser.jpg');
     }
 
+    /**
+     * Get the display name of the location (null-safe).
+     * Returns nama + kota if available, or '-' as fallback.
+     */
+    public function getLokasiNamaAttribute(): string
+    {
+        if ($this->lokasi) {
+            return $this->lokasi->nama_lengkap;
+        }
+        return '-';
+    }
+
     // =====================
     // Helper Methods
     // =====================

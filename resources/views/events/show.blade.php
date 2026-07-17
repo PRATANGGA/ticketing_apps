@@ -40,7 +40,19 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                 </svg>
-                                <span>{{ $event->lokasi ?? 'Lokasi tidak tersedia' }}</span>
+                                <span>
+                                    @if($event->lokasi)
+                                        {{ $event->lokasi->nama }}
+                                        @if($event->lokasi->kota)
+                                            <span class="text-sm opacity-75">, {{ $event->lokasi->kota }}</span>
+                                        @endif
+                                        @if($event->lokasi->alamat)
+                                            <br><span class="text-sm opacity-75">{{ $event->lokasi->alamat }}</span>
+                                        @endif
+                                    @else
+                                        Lokasi tidak tersedia
+                                    @endif
+                                </span>
                             </div>
 
                             <!-- Status Badge -->
@@ -127,7 +139,7 @@
                         <x-event-card
                             :title="$relatedEvent->judul"
                             :date="$relatedEvent->tanggal_waktu"
-                            :location="$relatedEvent->lokasi"
+                            :location="$relatedEvent->lokasi_nama"
                             :price="$relatedEvent->tikets_min_harga"
                             :image="$relatedEvent->gambar"
                             :href="route('events.show', $relatedEvent)" />

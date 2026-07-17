@@ -121,7 +121,16 @@
                         <td class="whitespace-nowrap">
                             {{ \Carbon\Carbon::parse($event->tanggal_waktu)->format('d M Y, H:i') }}
                         </td>
-                        <td>{{ $event->lokasi }}</td>
+                        <td>
+                            @if($event->lokasi)
+                                <span>{{ $event->lokasi->nama }}</span>
+                                @if($event->lokasi->kota)
+                                    <br><span class="text-xs text-gray-400">{{ $event->lokasi->kota }}</span>
+                                @endif
+                            @else
+                                <span class="text-gray-400">-</span>
+                            @endif
+                        </td>
                         <td>
                             @php $status = $event->status; @endphp
                             @if($status === 'Upcoming')
